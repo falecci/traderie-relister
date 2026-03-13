@@ -1,0 +1,26 @@
+{
+  "name": "traderie-relister",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Playwright automation for logging into Traderie and relisting listings for any Traderie game page.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "relist": "npm run build --silent && node dist/relist.js",
+    "relist:headed": "npm run build --silent && HEADLESS=false node dist/relist.js",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "playwright": "^1.53.0",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.1",
+    "typescript": "^5.9.2"
+  }
+}
