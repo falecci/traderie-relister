@@ -56,6 +56,14 @@ schedule:
   - cron: "17 * * * *"
 ```
 
+You can also run it manually from the GitHub Actions UI with `Run workflow`.
+Manual runs support optional overrides for:
+
+```bash
+traderie_url
+traderie_profile_url
+```
+
 Set these repository secrets before enabling it:
 
 ```bash

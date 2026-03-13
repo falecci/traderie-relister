@@ -2,6 +2,15 @@ name: Traderie Relist
 
 on:
   workflow_dispatch:
+    inputs:
+      traderie_url:
+        description: Override Traderie game URL for this run
+        required: false
+        type: string
+      traderie_profile_url:
+        description: Override Traderie profile listings URL for this run
+        required: false
+        type: string
   schedule:
     - cron: "17 * * * *"
 
@@ -45,10 +54,10 @@ jobs:
       - name: Run relister
         run: xvfb-run -a npm run relist:headed
         env:
-          TRADERIE_URL: ${{ secrets.TRADERIE_URL }}
+          TRADERIE_URL: ${{ github.event.inputs.traderie_url || secrets.TRADERIE_URL }}
           TRADERIE_EMAIL: ${{ secrets.TRADERIE_EMAIL }}
           TRADERIE_PASSWORD: ${{ secrets.TRADERIE_PASSWORD }}
-          TRADERIE_PROFILE_URL: ${{ secrets.TRADERIE_PROFILE_URL }}
+          TRADERIE_PROFILE_URL: ${{ github.event.inputs.traderie_profile_url || secrets.TRADERIE_PROFILE_URL }}
           TRADERIE_LOCALE: en-US
           TRADERIE_TIMEZONE: America/Argentina/Buenos_Aires
 
