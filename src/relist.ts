@@ -69,6 +69,10 @@ const COOKIE_CANDIDATES: readonly LocatorCandidate[] = [
   byCss('button:has-text("Got it")'),
 ];
 
+const INTERSTITIAL_CLOSE_CANDIDATES: readonly LocatorCandidate[] = [
+  byCss("#close-modal"),
+];
+
 async function ensureArtifactsDir(): Promise<void> {
   await fs.mkdir(ARTIFACTS_DIR, { recursive: true });
 }
@@ -119,6 +123,21 @@ async function findFirstVisible(
   return null;
 }
 
+async function clickWithFallback(locator: Locator): Promise<boolean> {
+  const clicked = await locator
+    .click()
+    .then(() => true)
+    .catch(() => false);
+  if (clicked) {
+    return true;
+  }
+
+  return await locator
+    .click({ force: true })
+    .then(() => true)
+    .catch(() => false);
+}
+
 async function maybeAcceptCookies(page: Page): Promise<boolean> {
   const match = await findFirstVisible(page, COOKIE_CANDIDATES, {
     timeout: 2000,
@@ -127,8 +146,30 @@ async function maybeAcceptCookies(page: Page): Promise<boolean> {
     return false;
   }
 
-  await match.locator.click().catch(() => {});
+  await clickWithFallback(match.locator);
   await pause(500);
+  return true;
+}
+
+async function maybeDismissInterstitial(
+  page: Page,
+  options: ClickOptions = {},
+): Promise<boolean> {
+  const match = await findFirstVisible(page, INTERSTITIAL_CLOSE_CANDIDATES, {
+    timeout: options.timeout ?? 3000,
+  });
+  if (!match) {
+    return false;
+  }
+
+  const dismissed = await clickWithFallback(match.locator);
+  if (!dismissed) {
+    return false;
+  }
+
+  await match.locator.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
+  await pause(500);
+  console.log(`Dismissed interstitial via ${match.description}.`);
   return true;
 }
 
@@ -157,6 +198,7 @@ async function gotoAndSettle(page: Page, url: string): Promise<void> {
   await maybeAcceptCookies(page);
   await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
   await assertNotOnChallengePage(page);
+  await maybeDismissInterstitial(page);
 }
 
 async function isLoggedIn(page: Page): Promise<boolean> {
@@ -225,12 +267,7 @@ async function login(page: Page): Promise<void> {
     .catch(() => {});
   await pause(1500);
   await assertNotOnChallengePage(page);
-
-  const closeModal = page.locator("#close-modal").first();
-  await closeModal.waitFor({ state: "visible", timeout: 15000 });
-  await closeModal.click().catch(async () => {
-    await closeModal.click({ force: true }).catch(() => {});
-  });
+  await maybeDismissInterstitial(page, { timeout: 15000 });
 
   console.log("Login successful.");
 }
@@ -262,6 +299,7 @@ async function navigateToListings(page: Page): Promise<void> {
   await profileLink.click();
   await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
   await pause(1000);
+  await maybeDismissInterstitial(page);
   console.log(`Opened profile page: ${page.url()}`);
 }
 
@@ -270,6 +308,8 @@ async function republishAllListings(page: Page): Promise<RepublishStats> {
     pagesVisited: 1,
     republished: 0,
   };
+
+  await maybeDismissInterstitial(page);
 
   while (true) {
     let clickedAnyRelist = false;
