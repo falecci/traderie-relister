@@ -1,4 +1,4 @@
-# Traderie Relisteer
+# Traderie Relisteeer
 
 Playwright automation that logs into Traderie, opens your profile listings page for a specific Traderie game URL, and clicks every visible `Relist` or `Republish` action it can find.
 
